@@ -1,3 +1,7 @@
+// Kept apart from PSTFolder.spec.ts on purpose: that one opens enron.pst, this one needs a file
+// with a multi-block folder, and PSTFile.nodeMap is static. Two files open at once in the same
+// module registry would share it; jest isolates modules per test file, so a separate spec is the
+// cheap way to keep them independent.
 import { PSTFile } from '../PSTFile.class'
 import { PSTFolder } from '../PSTFolder.class'
 const resolve = require('path').resolve
@@ -41,7 +45,7 @@ const findFolder = (name: string): PSTFolder => {
   return found
 }
 
-describe('folder contents table', () => {
+describe('PSTFolder contents table tests', () => {
   // This folder spans more than one 8176 byte block, which is exactly what used to break: rows
   // past the first block boundary were read at the wrong offset, the cursor hit a garbage row id
   // and stopped, and the folder silently looked far smaller than it is.
