@@ -1,10 +1,10 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { DescriptorIndexNode } from './DescriptorIndexNode.class'
 import { OutlookProperties } from './OutlookProperties'
 import { PSTDescriptorItem } from './PSTDescriptorItem.class'
 import { PSTFile } from './PSTFile.class'
 import { PSTMessage } from './PSTMessage.class'
 import { PSTTableBC } from './PSTTableBC.class'
+import type { ToJson } from './ToJson'
 
 // PSTAppointment is for Calendar items
 export class PSTAppointment extends PSTMessage {
@@ -526,7 +526,7 @@ export class PSTAppointment extends PSTMessage {
    * @returns {string}
    * @memberof PSTAppointment
    */
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         messageClass: this.messageClass,

@@ -1,6 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { NodeInfo } from './NodeInfo.class'
+import type { ToJson } from './ToJson'
 
 export class ColumnDescriptor {
   private _ibData: number
@@ -51,7 +51,7 @@ export class ColumnDescriptor {
    * @returns {string}
    * @memberof ColumnDescriptor
    */
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     return this
   }
 }

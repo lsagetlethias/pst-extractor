@@ -1,8 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { NodeInfo } from './NodeInfo.class'
 import { PSTNodeInputStream } from './PSTNodeInputStream.class'
 import { PSTDescriptorItem } from './PSTDescriptorItem.class'
+import type { ToJson } from './ToJson'
 
 // The PST Table is the workhorse of the whole system.
 // It allows for an item to be read and broken down into the individual properties that it consists of.
@@ -206,7 +206,7 @@ export abstract class PSTTable {
    * @returns {string}
    * @memberof PSTTable
    */
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         tableType: this.tableType,

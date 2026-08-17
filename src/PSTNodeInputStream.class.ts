@@ -1,6 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
-import * as zlib from 'zlib'
+import { unzipSync } from './unzip'
 import { PSTDescriptorItem } from './PSTDescriptorItem.class'
 import { PSTUtil } from './PSTUtil.class'
 import { OffsetIndexItem } from './OffsetIndexItem.class'
@@ -54,7 +53,11 @@ export class PSTNodeInputStream {
     offsetItem: OffsetIndexItem,
     encrypted?: boolean
   )
-  constructor(pstFile: PSTFile, arg: any, encrypted?: boolean) {
+  constructor(
+    pstFile: PSTFile,
+    arg: OffsetIndexItem | PSTDescriptorItem | Buffer | undefined,
+    encrypted?: boolean
+  ) {
     this._pstFile = pstFile
     if (arg instanceof OffsetIndexItem) {
       this._encrypted =
@@ -118,7 +121,7 @@ export class PSTNodeInputStream {
             const inData: Buffer = Buffer.alloc(i.size)
             this.pstFile.seek(i.fileOffset)
             this.pstFile.readCompletely(inData)
-            const buf = zlib.unzipSync(inData)
+            const buf = unzipSync(inData)
             outputStream = outputStream ? Buffer.concat([outputStream, buf]) : buf
           }
           this.indexItems = []
@@ -134,7 +137,7 @@ export class PSTNodeInputStream {
           const inData: Buffer = Buffer.alloc(compressedLength)
           this.seek(Long.ZERO)
           this.readCompletely(inData)
-          outputStream = zlib.unzipSync(inData)
+          outputStream = unzipSync(inData)
         }
         this.allData = outputStream
         this.currentLocation = Long.ZERO
@@ -578,7 +581,7 @@ export class PSTNodeInputStream {
    * @returns {*}
    * @memberof PSTNodeInputStream
    */
-  public toJSON(): any {
+  public toJSON() {
     return {
       currentBlock: this.currentBlock,
       isZlib: this.isZlib,

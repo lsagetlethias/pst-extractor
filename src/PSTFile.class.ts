@@ -10,6 +10,8 @@ import { PSTTableBC } from './PSTTableBC.class'
 import { PSTTableItem } from './PSTTableItem.class'
 import { PSTUtil } from './PSTUtil.class'
 import { NodeMap } from './NodeMap.class'
+import { isPSTByteSource, PSTByteSource } from './PSTByteSource'
+import type { ToJson } from './ToJson'
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const uuidparse = require('uuid-parse')
 
@@ -85,6 +87,9 @@ export class PSTFile {
   // in-memory file buffer (instead of filesystem)
   private pstBuffer: Buffer = Buffer.alloc(0)
 
+  // positional byte source, when the caller supplies one instead of a path or a buffer
+  private byteSource: PSTByteSource | null = null
+
   // position in file
   private position = 0
 
@@ -95,15 +100,21 @@ export class PSTFile {
    */
   public constructor(pstBuffer: Buffer)
   public constructor(fileName: string)
-  public constructor(arg: any) {
-    if (arg instanceof Buffer) {
-      // use an in-memory buffer of PST
-      this.pstBuffer = arg
-      this.pstFD = -1
-    } else {
+  public constructor(source: PSTByteSource)
+  public constructor(arg: Buffer | string | PSTByteSource) {
+    if (typeof arg === 'string') {
       // use PST in filesystem
       this._pstFilename = arg
       this.pstFD = fs.openSync(this._pstFilename, 'r')
+    } else if (isPSTByteSource(arg)) {
+      // read through a caller supplied positional source, nothing is materialized up front
+      this.byteSource = arg
+      this._pstFilename = arg.name ?? ''
+      this.pstFD = -1
+    } else {
+      // use an in-memory buffer of PST
+      this.pstBuffer = arg
+      this.pstFD = -1
     }
 
     // confirm first 4 bytes are !BDN
@@ -155,9 +166,19 @@ export class PSTFile {
    * @memberof PSTFile
    */
   public close() {
-    if (this.pstFD > 0) {
+    if (this.byteSource) {
+      this.byteSource.close?.()
+    } else if (this.pstFD !== -1) {
       fs.closeSync(this.pstFD)
     }
+  }
+
+  /**
+   * The name to id map is static and shared by every instance, so it has to be wiped before
+   * opening a second file in the same process.
+   */
+  public static resetNodeMap(): void {
+    PSTFile.nodeMap.clear()
   }
 
   /**
@@ -224,10 +245,9 @@ export class PSTFile {
         offset + 16
       )
 
-      // weird that need to cast below to any to get tsc error to go away - why?
       // see https://github.com/Microsoft/TypeScript/issues/6436
-      const mostBuffer: number[] = (mostSigBits as any).toBytes()
-      const leastBuffer: number[] = (leastSigBits as any).toBytes()
+      const mostBuffer: number[] = mostSigBits.toBytes()
+      const leastBuffer: number[] = leastSigBits.toBytes()
 
       const arrUID = mostBuffer.concat(leastBuffer)
       const strUID: string = uuidparse.unparse(arrUID).toUpperCase()
@@ -740,11 +760,12 @@ export class PSTFile {
   public getPSTDescriptorItems(
     inputStream: PSTNodeInputStream
   ): Map<number, PSTDescriptorItem>
-  public getPSTDescriptorItems(arg: any): Map<number, PSTDescriptorItem> {
-    let inputStream: PSTNodeInputStream = arg
-    if (typeof arg === 'object' && arg.hasOwnProperty('low')) {
-      inputStream = this.readLeaf(arg)
-    }
+  public getPSTDescriptorItems(
+    arg: Long | PSTNodeInputStream
+  ): Map<number, PSTDescriptorItem> {
+    const inputStream: PSTNodeInputStream = Long.isLong(arg)
+      ? this.readLeaf(arg)
+      : arg
 
     // make sure the signature is correct
     inputStream.seek(Long.ZERO)
@@ -979,7 +1000,10 @@ export class PSTFile {
    * @memberof PSTFile
    */
   private readSync(buffer: Buffer, length: number, position: number): number {
-    if (this.pstFD > 0) {
+    if (this.byteSource) {
+      // read through the positional source
+      return this.byteSource.read(buffer, length, position)
+    } else if (this.pstFD !== -1) {
       // read from file system
       return fs.readSync(this.pstFD, buffer, 0, length, position)
     } else {
@@ -1003,7 +1027,7 @@ export class PSTFile {
    * @returns {string}
    * @memberof PSTFile
    */
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     return this
   }
 }

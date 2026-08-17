@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { DescriptorIndexNode } from './DescriptorIndexNode.class'
 import { OffsetIndexItem } from './OffsetIndexItem.class'
@@ -9,6 +8,7 @@ import { PSTNodeInputStream } from './PSTNodeInputStream.class'
 import { PSTTableBC } from './PSTTableBC.class'
 import { PSTTableItem } from './PSTTableItem.class'
 import { PSTUtil } from './PSTUtil.class'
+import type { ToJson } from './ToJson'
 
 export abstract class PSTObject {
   protected pstFile: PSTFile
@@ -377,7 +377,7 @@ export abstract class PSTObject {
    * @returns {string}
    * @memberof PSTObject
    */
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     return this
   }
 }

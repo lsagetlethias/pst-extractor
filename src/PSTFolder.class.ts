@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { DescriptorIndexNode } from './DescriptorIndexNode.class'
 import { OutlookProperties } from './OutlookProperties'
@@ -8,8 +7,10 @@ import { PSTNodeInputStream } from './PSTNodeInputStream.class'
 import { PSTTable7C } from './PSTTable7C.class'
 import { PSTTableBC } from './PSTTableBC.class'
 import { PSTTableItem } from './PSTTableItem.class'
+import type { PSTMessage } from './PSTMessage.class'
 import { PSTObject } from './PSTObject.class'
 import { PSTUtil } from './PSTUtil.class'
+import type { ToJson } from './ToJson'
 
 /**
  * Represents a folder in the PST File.  Allows you to access child folders or items.
@@ -23,6 +24,12 @@ export class PSTFolder extends PSTObject {
   private currentEmailIndex = 0
   private subfoldersTable: PSTTable7C | null = null
   private emailsTable: PSTTable7C | null = null
+
+  // full contents table (every column), as opposed to emailsTable which is narrowed to 0x67f2
+  private contentsTable: PSTTable7C | null = null
+
+  // null alone cannot say whether the table was tried and found missing, or not tried yet
+  private contentsTableInitialized = false
   private fallbackEmailsTable: DescriptorIndexNode[] | null = null
 
   /**
@@ -63,12 +70,19 @@ export class PSTFolder extends PSTObject {
         for (const itemMap of itemMapSet) {
           const item = itemMap.get(26610)
           if (item) {
-            output.push(
-              PSTUtil.detectAndLoadPSTObject(
-                this.pstFile,
-                Long.fromNumber(item.entryValueReference)
+            try {
+              output.push(
+                PSTUtil.detectAndLoadPSTObject(
+                  this.pstFile,
+                  Long.fromNumber(item.entryValueReference)
+                ) as PSTFolder
               )
-            )
+            } catch (err) {
+              // one broken child (search folders often are) must not cost us its siblings
+              console.error(
+                `PSTFolder::getSubFolders skipping unreadable child of ${this.displayName}\n${err}`
+              )
+            }
           }
         }
       }
@@ -134,6 +148,78 @@ export class PSTFolder extends PSTObject {
   }
 
   // get all of the children
+  /**
+   * Read raw rows of the contents table, every column included.
+   *
+   * Unlike getNextChild() this never opens a message: the contents table already carries the
+   * subject, the delivery time and the size per row, which is what makes bulk indexing cheap.
+   * Returns an empty array when the folder has no usable contents table.
+   */
+  public getContentsRows(
+    startAtRecord: number,
+    numberOfRecordsToReturn: number
+  ): Map<number, PSTTableItem>[] {
+    this.initContentsTable()
+    if (!this.contentsTable) {
+      return []
+    }
+    return this.contentsTable.getItems(startAtRecord, numberOfRecordsToReturn)
+  }
+
+  /**
+   * Number of rows in the contents table, 0 when there is none.
+   */
+  public get contentsRowCount(): number {
+    this.initContentsTable()
+    return this.contentsTable ? this.contentsTable.rowCount : 0
+  }
+
+  /**
+   * Whether the cheap indexing path is available for this folder.
+   */
+  public get hasContentsTable(): boolean {
+    this.initContentsTable()
+    return this.contentsTable !== null
+  }
+
+  private initContentsTable(): void {
+    if (this.contentsTableInitialized) {
+      return
+    }
+    this.contentsTableInitialized = true
+
+    if (this.getNodeType() == PSTUtil.NID_TYPE_SEARCH_FOLDER) {
+      return
+    }
+    if (!this.descriptorIndexNode) {
+      return
+    }
+
+    try {
+      const folderDescriptor = this.pstFile.getDescriptorIndexNode(
+        Long.fromNumber(this.descriptorIndexNode.descriptorIdentifier + 12)
+      )
+      let tmp = undefined
+      if (
+        folderDescriptor.localDescriptorsOffsetIndexIdentifier.greaterThan(0)
+      ) {
+        tmp = this.pstFile.getPSTDescriptorItems(
+          folderDescriptor.localDescriptorsOffsetIndexIdentifier
+        )
+      }
+      const offsetIndexItem = this.pstFile.getOffsetIndexNode(
+        folderDescriptor.dataOffsetIndexIdentifier
+      )
+      this.contentsTable = new PSTTable7C(
+        new PSTNodeInputStream(this.pstFile, offsetIndexItem),
+        tmp
+      )
+    } catch {
+      // no contents table: the caller falls back to opening messages one by one
+      this.contentsTable = null
+    }
+  }
+
   private initEmailsTable(): void {
     if (this.emailsTable || this.fallbackEmailsTable) {
       return
@@ -199,7 +285,7 @@ export class PSTFolder extends PSTObject {
    * @returns {*}
    * @memberof PSTFolder
    */
-  public getNextChild(): any {
+  public getNextChild(): PSTMessage | null {
     this.initEmailsTable()
 
     if (this.emailsTable) {
@@ -213,6 +299,11 @@ export class PSTFolder extends PSTObject {
         this.currentEmailIndex,
         1
       )
+      if (rows.length === 0) {
+        // the contents table ran out before contentCount did, which happens when a folder
+        // announces more items than its table actually holds
+        return null
+      }
       const emailRow = rows[0].get(0x67f2)
       if ((emailRow && emailRow.itemIndex == -1) || !emailRow) {
         // no more!
@@ -225,7 +316,10 @@ export class PSTFolder extends PSTObject {
 
       let child
       try {
-        child = PSTUtil.detectAndLoadPSTObject(this.pstFile, childDescriptor)
+        child = PSTUtil.detectAndLoadPSTObject(
+          this.pstFile,
+          childDescriptor
+        ) as PSTMessage
       } catch (err) {
         console.log('Exception Error in No: ', this.currentEmailIndex)
         this.currentEmailIndex++
@@ -247,11 +341,29 @@ export class PSTFolder extends PSTObject {
       const child = PSTUtil.detectAndLoadPSTObject(
         this.pstFile,
         childDescriptor
-      )
+      ) as PSTMessage
       this.currentEmailIndex++
       return child
     }
     return null
+  }
+
+  /**
+   * Iterate over the children of this folder.
+   *
+   * Sugar over the getNextChild cursor, so that callers stop rewriting the same while loop. Note
+   * that it shares that cursor rather than owning one: it resumes wherever the folder currently
+   * stands and leaves it exhausted, so iterating twice in a row yields nothing the second time
+   * unless moveChildCursorTo(0) is called in between.
+   * @returns {Generator<PSTMessage, void>}
+   * @memberof PSTFolder
+   */
+  public *childrenIterator(): Generator<PSTMessage, void> {
+    let child = this.getNextChild()
+    while (child) {
+      yield child
+      child = this.getNextChild()
+    }
   }
 
   /**
@@ -375,7 +487,7 @@ export class PSTFolder extends PSTObject {
    * @returns {string}
    * @memberof PSTFolder
    */
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         subFolderCount: this.subFolderCount,
@@ -385,7 +497,7 @@ export class PSTFolder extends PSTObject {
         unreadCount: this.unreadCount,
         hasSubfolders: this.hasSubfolders,
         containerClass: this.containerClass,
-        containerFlags: this.containerFlags,
+        containerFlags: this.containerFlags
       },
       this
     )

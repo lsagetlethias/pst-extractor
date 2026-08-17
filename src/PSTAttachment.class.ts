@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { OutlookProperties } from './OutlookProperties'
 import { PSTDescriptorItem } from './PSTDescriptorItem.class'
@@ -8,6 +7,7 @@ import { PSTNodeInputStream } from './PSTNodeInputStream.class'
 import { PSTObject } from './PSTObject.class'
 import { PSTTableBC } from './PSTTableBC.class'
 import { PSTUtil } from './PSTUtil.class'
+import type { ToJson } from './ToJson'
 
 // Class containing attachment information.
 export class PSTAttachment extends PSTObject {
@@ -342,7 +342,7 @@ export class PSTAttachment extends PSTObject {
    * @returns {string}
    * @memberof PSTAttachment
    */
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         size: this.size,

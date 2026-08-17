@@ -1,10 +1,10 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { PSTFile } from './PSTFile.class'
 import { DescriptorIndexNode } from './DescriptorIndexNode.class'
 import { PSTTableBC } from './PSTTableBC.class'
 import { PSTDescriptorItem } from './PSTDescriptorItem.class'
 import { PSTMessage } from './PSTMessage.class'
 import { OutlookProperties } from './OutlookProperties'
+import type { ToJson } from './ToJson'
 
 export class PSTActivity extends PSTMessage {
   /**
@@ -190,7 +190,7 @@ export class PSTActivity extends PSTMessage {
    * @returns {string}
    * @memberof PSTActivity
    */
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         messageClass: this.messageClass,

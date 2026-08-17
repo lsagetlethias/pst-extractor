@@ -1,10 +1,10 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { PSTDescriptorItem } from './PSTDescriptorItem.class'
 import { PSTNodeInputStream } from './PSTNodeInputStream.class'
 import { PSTTable } from './PSTTable.class'
 import { PSTTableItem } from './PSTTableItem.class'
 import { PSTUtil } from './PSTUtil.class'
+import type { ToJson } from './ToJson'
 
 export class PSTTableBC extends PSTTable {
   private items: Map<number, PSTTableItem> = new Map()
@@ -131,7 +131,7 @@ export class PSTTableBC extends PSTTable {
    * @returns {string}
    * @memberof PSTTable7C
    */
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     return this
   }
 }

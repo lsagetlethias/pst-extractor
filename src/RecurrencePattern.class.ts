@@ -89,7 +89,7 @@ export class RecurrencePattern {
     this.endDate = winToJsDate(this.readInt(bufferEnd + OFFSETS.EndDate, 2))
   }
 
-  public toJSON(): any {
+  public toJSON() {
     return {
       recurFrequency: RecurFrequency[this.recurFrequency],
       patternType: PatternType[this.patternType],

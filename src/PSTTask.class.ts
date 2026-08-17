@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { DescriptorIndexNode } from './DescriptorIndexNode.class'
 import { OutlookProperties } from './OutlookProperties'
 import { PSTDescriptorItem } from './PSTDescriptorItem.class'
@@ -6,6 +5,7 @@ import { PSTMessage } from './PSTMessage.class'
 import { PSTTableBC } from './PSTTableBC.class'
 import { PSTFile } from './PSTFile.class'
 import { RecurrencePattern } from './RecurrencePattern.class'
+import type { ToJson } from './ToJson'
 
 export class PSTTask extends PSTMessage {
   /**
@@ -282,7 +282,7 @@ export class PSTTask extends PSTMessage {
    * @returns {string}
    * @memberof PSTTask
    */
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         messageClass: this.messageClass,

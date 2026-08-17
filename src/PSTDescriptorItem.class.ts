@@ -1,8 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { PSTNodeInputStream } from './PSTNodeInputStream.class'
 import { PSTUtil } from './PSTUtil.class'
 import { PSTFile } from './PSTFile.class'
+import type { ToJson } from './ToJson'
 
 export class PSTDescriptorItem {
   private dataBlockData: Buffer | null = null
@@ -144,7 +144,7 @@ export class PSTDescriptorItem {
    * @returns {string}
    * @memberof PSTDescriptorItem
    */
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     return this
   }
 }

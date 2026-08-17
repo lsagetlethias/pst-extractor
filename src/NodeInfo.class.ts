@@ -1,5 +1,6 @@
 import Long from 'long'
 import { PSTNodeInputStream } from './PSTNodeInputStream.class'
+import type { ToJson } from './ToJson'
 
 export class NodeInfo {
   private _startOffset: number
@@ -62,8 +63,7 @@ export class NodeInfo {
    * @returns {string}
    * @memberof NodeInfo
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     return this
   }
 }

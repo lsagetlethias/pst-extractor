@@ -1,6 +1,7 @@
 import Long from 'long'
 import { PSTFile } from './PSTFile.class'
 import { PSTUtil } from './PSTUtil.class'
+import type { ToJson } from './ToJson'
 
 // DescriptorIndexNode is a leaf item from the Descriptor index b-tree
 // It is like a pointer to an element in the PST file, everything has one...
@@ -88,8 +89,7 @@ export class DescriptorIndexNode {
    * @returns {string}
    * @memberof DescriptorIndexNode
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public toJSON(): any {
+  public toJSON(): ToJson<this> {
     return this
   }
 }

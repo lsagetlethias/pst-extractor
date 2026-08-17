@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 
 /**
@@ -12,13 +11,24 @@ export class NodeMap {
   private idToStringName: Map<number, string> = new Map()
 
   /**
+   * Drop every entry. The map is shared by every PSTFile instance, so it has to be wiped between
+   * two files or the second one inherits the first one's property ids.
+   * @memberof NodeMap
+   */
+  public clear(): void {
+    this.nameToId.clear()
+    this.idToNumericName.clear()
+    this.idToStringName.clear()
+  }
+
+  /**
    * Set a node into the map.
    * @param {*} key
    * @param {number} propId
    * @param {number} [idx]
    * @memberof NodeMap
    */
-  public setId(key: any, propId: number, idx?: number): void {
+  public setId(key: unknown, propId: number, idx?: number): void {
     if (typeof key === 'number' && idx !== undefined) {
       const lkey = this.transformKey(key, idx)
       this.nameToId.set(lkey.toString(), propId)
@@ -40,7 +50,7 @@ export class NodeMap {
    * @returns {number}
    * @memberof NodeMap
    */
-  public getId(key: any, idx?: number): number {
+  public getId(key: unknown, idx?: number): number {
     let id: number | undefined = undefined
     if (typeof key === 'number' && idx) {
       id = this.nameToId.get(this.transformKey(key, idx).toString())
