@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { PSTFile } from './PSTFile.class'
 import { PSTUtil } from './PSTUtil.class'
@@ -54,7 +53,7 @@ export class OffsetIndexItem {
    * @returns {string}
    * @memberof OffsetIndexItem
    */
-  public toJSON(): any {
+  public toJSON(): unknown {
     return this
   }
 }

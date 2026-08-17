@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { DescriptorIndexNode } from './DescriptorIndexNode.class'
 import { OutlookProperties } from './OutlookProperties'
 import { PSTDescriptorItem } from './PSTDescriptorItem.class'
@@ -282,7 +281,7 @@ export class PSTTask extends PSTMessage {
    * @returns {string}
    * @memberof PSTTask
    */
-  public toJSON(): any {
+  public toJSON(): unknown {
     const clone = Object.assign(
       {
         messageClass: this.messageClass,

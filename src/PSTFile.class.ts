@@ -100,20 +100,20 @@ export class PSTFile {
   public constructor(pstBuffer: Buffer)
   public constructor(fileName: string)
   public constructor(source: PSTByteSource)
-  public constructor(arg: any) {
-    if (arg instanceof Buffer) {
-      // use an in-memory buffer of PST
-      this.pstBuffer = arg
-      this.pstFD = -1
+  public constructor(arg: Buffer | string | PSTByteSource) {
+    if (typeof arg === 'string') {
+      // use PST in filesystem
+      this._pstFilename = arg
+      this.pstFD = fs.openSync(this._pstFilename, 'r')
     } else if (isPSTByteSource(arg)) {
       // read through a caller supplied positional source, nothing is materialized up front
       this.byteSource = arg
       this._pstFilename = arg.name ?? ''
       this.pstFD = -1
     } else {
-      // use PST in filesystem
-      this._pstFilename = arg
-      this.pstFD = fs.openSync(this._pstFilename, 'r')
+      // use an in-memory buffer of PST
+      this.pstBuffer = arg
+      this.pstFD = -1
     }
 
     // confirm first 4 bytes are !BDN
@@ -244,10 +244,9 @@ export class PSTFile {
         offset + 16
       )
 
-      // weird that need to cast below to any to get tsc error to go away - why?
       // see https://github.com/Microsoft/TypeScript/issues/6436
-      const mostBuffer: number[] = (mostSigBits as any).toBytes()
-      const leastBuffer: number[] = (leastSigBits as any).toBytes()
+      const mostBuffer: number[] = mostSigBits.toBytes()
+      const leastBuffer: number[] = leastSigBits.toBytes()
 
       const arrUID = mostBuffer.concat(leastBuffer)
       const strUID: string = uuidparse.unparse(arrUID).toUpperCase()
@@ -760,11 +759,12 @@ export class PSTFile {
   public getPSTDescriptorItems(
     inputStream: PSTNodeInputStream
   ): Map<number, PSTDescriptorItem>
-  public getPSTDescriptorItems(arg: any): Map<number, PSTDescriptorItem> {
-    let inputStream: PSTNodeInputStream = arg
-    if (typeof arg === 'object' && arg.hasOwnProperty('low')) {
-      inputStream = this.readLeaf(arg)
-    }
+  public getPSTDescriptorItems(
+    arg: Long | PSTNodeInputStream
+  ): Map<number, PSTDescriptorItem> {
+    const inputStream: PSTNodeInputStream = Long.isLong(arg)
+      ? this.readLeaf(arg)
+      : arg
 
     // make sure the signature is correct
     inputStream.seek(Long.ZERO)
@@ -1026,7 +1026,7 @@ export class PSTFile {
    * @returns {string}
    * @memberof PSTFile
    */
-  public toJSON(): any {
+  public toJSON(): unknown {
     return this
   }
 }

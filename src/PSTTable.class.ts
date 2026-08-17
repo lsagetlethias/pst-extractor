@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { NodeInfo } from './NodeInfo.class'
 import { PSTNodeInputStream } from './PSTNodeInputStream.class'
@@ -206,7 +205,7 @@ export abstract class PSTTable {
    * @returns {string}
    * @memberof PSTTable
    */
-  public toJSON(): any {
+  public toJSON(): unknown {
     const clone = Object.assign(
       {
         tableType: this.tableType,

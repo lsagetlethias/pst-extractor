@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { DescriptorIndexNode } from './DescriptorIndexNode.class'
 import { OutlookProperties } from './OutlookProperties'
@@ -8,6 +7,7 @@ import { PSTNodeInputStream } from './PSTNodeInputStream.class'
 import { PSTTable7C } from './PSTTable7C.class'
 import { PSTTableBC } from './PSTTableBC.class'
 import { PSTTableItem } from './PSTTableItem.class'
+import type { PSTMessage } from './PSTMessage.class'
 import { PSTObject } from './PSTObject.class'
 import { PSTUtil } from './PSTUtil.class'
 
@@ -71,7 +71,7 @@ export class PSTFolder extends PSTObject {
                 PSTUtil.detectAndLoadPSTObject(
                   this.pstFile,
                   Long.fromNumber(item.entryValueReference)
-                )
+                ) as PSTFolder
               )
             } catch (err) {
               // one broken child (search folders often are) must not cost us its siblings
@@ -281,7 +281,7 @@ export class PSTFolder extends PSTObject {
    * @returns {*}
    * @memberof PSTFolder
    */
-  public getNextChild(): any {
+  public getNextChild(): PSTMessage | null {
     this.initEmailsTable()
 
     if (this.emailsTable) {
@@ -312,7 +312,10 @@ export class PSTFolder extends PSTObject {
 
       let child
       try {
-        child = PSTUtil.detectAndLoadPSTObject(this.pstFile, childDescriptor)
+        child = PSTUtil.detectAndLoadPSTObject(
+          this.pstFile,
+          childDescriptor
+        ) as PSTMessage
       } catch (err) {
         console.log('Exception Error in No: ', this.currentEmailIndex)
         this.currentEmailIndex++
@@ -334,7 +337,7 @@ export class PSTFolder extends PSTObject {
       const child = PSTUtil.detectAndLoadPSTObject(
         this.pstFile,
         childDescriptor
-      )
+      ) as PSTMessage
       this.currentEmailIndex++
       return child
     }
@@ -462,7 +465,7 @@ export class PSTFolder extends PSTObject {
    * @returns {string}
    * @memberof PSTFolder
    */
-  public toJSON(): any {
+  public toJSON(): unknown {
     const clone = Object.assign(
       {
         subFolderCount: this.subFolderCount,

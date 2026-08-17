@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/camelcase */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import Long from 'long'
@@ -371,7 +370,7 @@ export class PSTTable7C extends PSTTable {
    * @returns {string}
    * @memberof PSTTable7C
    */
-  public toJSON(): any {
+  public toJSON(): unknown {
     return this
   }
 }

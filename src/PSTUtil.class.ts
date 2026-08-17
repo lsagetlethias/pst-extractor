@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { DescriptorIndexNode } from './DescriptorIndexNode.class'
 import { PSTAppointment } from './PSTAppointment.class'
@@ -692,16 +691,18 @@ export class PSTUtil {
   public static detectAndLoadPSTObject(
     theFile: PSTFile,
     descriptorIndex: Long
-  ): any
+  ): PSTFolder | PSTMessage
   public static detectAndLoadPSTObject(
     theFile: PSTFile,
     folderIndexNode: DescriptorIndexNode
-  ): any
-  public static detectAndLoadPSTObject(theFile: PSTFile, arg: any): any {
-    let folderIndexNode = arg
-    if (typeof arg === 'object' && arg.hasOwnProperty('low')) {
-      folderIndexNode = theFile.getDescriptorIndexNode(arg)
-    }
+  ): PSTFolder | PSTMessage
+  public static detectAndLoadPSTObject(
+    theFile: PSTFile,
+    arg: Long | DescriptorIndexNode
+  ): PSTFolder | PSTMessage {
+    const folderIndexNode: DescriptorIndexNode = Long.isLong(arg)
+      ? theFile.getDescriptorIndexNode(arg)
+      : arg
 
     const nidType = folderIndexNode.descriptorIdentifier & 0x1f
     if (nidType == 0x02 || nidType == 0x03 || nidType == 0x04) {
@@ -715,7 +716,7 @@ export class PSTUtil {
       let localDescriptorItems:
         | Map<number, PSTDescriptorItem>
         | undefined = undefined
-      if (folderIndexNode.localDescriptorsOffsetIndexIdentifier != 0) {
+      if (!folderIndexNode.localDescriptorsOffsetIndexIdentifier.eq(0)) {
         localDescriptorItems = theFile.getPSTDescriptorItems(
           folderIndexNode.localDescriptorsOffsetIndexIdentifier
         )

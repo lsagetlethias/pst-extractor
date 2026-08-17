@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { DescriptorIndexNode } from './DescriptorIndexNode.class'
 import { OutlookProperties } from './OutlookProperties'
@@ -1429,7 +1428,7 @@ export class PSTMessage extends PSTObject {
    * @returns {string}
    * @memberof PSTMessage
    */
-  public toJSON(): any {
+  public toJSON(): unknown {
     const clone = Object.assign(
       {
         messageClass: this.messageClass,

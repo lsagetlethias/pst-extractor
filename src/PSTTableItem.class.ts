@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { PSTUtil } from './PSTUtil.class'
 
@@ -116,7 +115,7 @@ export class PSTTableItem {
    * @returns {string}
    * @memberof PSTTableItem
    */
-  public toJSON(): any {
+  public toJSON(): unknown {
     const clone = Object.assign(
       {
         itemIndex: this.itemIndex,

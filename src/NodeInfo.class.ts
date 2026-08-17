@@ -62,8 +62,7 @@ export class NodeInfo {
    * @returns {string}
    * @memberof NodeInfo
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public toJSON(): any {
+  public toJSON(): unknown {
     return this
   }
 }

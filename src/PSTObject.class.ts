@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { DescriptorIndexNode } from './DescriptorIndexNode.class'
 import { OffsetIndexItem } from './OffsetIndexItem.class'
@@ -377,7 +376,7 @@ export abstract class PSTObject {
    * @returns {string}
    * @memberof PSTObject
    */
-  public toJSON(): any {
+  public toJSON(): unknown {
     return this
   }
 }

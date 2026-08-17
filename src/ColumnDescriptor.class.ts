@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { NodeInfo } from './NodeInfo.class'
 
@@ -51,7 +50,7 @@ export class ColumnDescriptor {
    * @returns {string}
    * @memberof ColumnDescriptor
    */
-  public toJSON(): any {
+  public toJSON(): unknown {
     return this
   }
 }

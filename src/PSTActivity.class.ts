@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { PSTFile } from './PSTFile.class'
 import { DescriptorIndexNode } from './DescriptorIndexNode.class'
 import { PSTTableBC } from './PSTTableBC.class'
@@ -190,7 +189,7 @@ export class PSTActivity extends PSTMessage {
    * @returns {string}
    * @memberof PSTActivity
    */
-  public toJSON(): any {
+  public toJSON(): unknown {
     const clone = Object.assign(
       {
         messageClass: this.messageClass,

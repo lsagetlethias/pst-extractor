@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Long from 'long'
 import { PSTDescriptorItem } from './PSTDescriptorItem.class'
 import { PSTNodeInputStream } from './PSTNodeInputStream.class'
@@ -131,7 +130,7 @@ export class PSTTableBC extends PSTTable {
    * @returns {string}
    * @memberof PSTTable7C
    */
-  public toJSON(): any {
+  public toJSON(): unknown {
     return this
   }
 }
