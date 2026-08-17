@@ -11,6 +11,7 @@ import { PSTUtil } from './PSTUtil.class'
 import { LZFu } from './LZFu.class'
 import { PSTAttachment } from './PSTAttachment.class'
 import { PSTRecipient } from './PSTRecipient.class'
+import type { ToJson } from './ToJson'
 
 enum PidTagMessageFlags {
   MSGFLAG_READ = 0x01,
@@ -1428,7 +1429,7 @@ export class PSTMessage extends PSTObject {
    * @returns {string}
    * @memberof PSTMessage
    */
-  public toJSON(): unknown {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         messageClass: this.messageClass,

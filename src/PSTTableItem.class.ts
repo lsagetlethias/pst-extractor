@@ -1,5 +1,6 @@
 import Long from 'long'
 import { PSTUtil } from './PSTUtil.class'
+import type { ToJson } from './ToJson'
 
 // Generic table item
 // Provides some basic string functions
@@ -115,7 +116,7 @@ export class PSTTableItem {
    * @returns {string}
    * @memberof PSTTableItem
    */
-  public toJSON(): unknown {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         itemIndex: this.itemIndex,

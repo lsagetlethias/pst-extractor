@@ -581,7 +581,7 @@ export class PSTNodeInputStream {
    * @returns {*}
    * @memberof PSTNodeInputStream
    */
-  public toJSON(): unknown {
+  public toJSON() {
     return {
       currentBlock: this.currentBlock,
       isZlib: this.isZlib,

@@ -4,6 +4,7 @@ import { PSTTableBC } from './PSTTableBC.class'
 import { PSTDescriptorItem } from './PSTDescriptorItem.class'
 import { PSTMessage } from './PSTMessage.class'
 import { OutlookProperties } from './OutlookProperties'
+import type { ToJson } from './ToJson'
 
 export class PSTActivity extends PSTMessage {
   /**
@@ -189,7 +190,7 @@ export class PSTActivity extends PSTMessage {
    * @returns {string}
    * @memberof PSTActivity
    */
-  public toJSON(): unknown {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         messageClass: this.messageClass,

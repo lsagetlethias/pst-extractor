@@ -4,6 +4,7 @@ import { PSTDescriptorItem } from './PSTDescriptorItem.class'
 import { PSTFile } from './PSTFile.class'
 import { PSTMessage } from './PSTMessage.class'
 import { PSTTableBC } from './PSTTableBC.class'
+import type { ToJson } from './ToJson'
 
 export class PSTContact extends PSTMessage {
   constructor(
@@ -1257,7 +1258,7 @@ export class PSTContact extends PSTMessage {
    * @returns {string}
    * @memberof PSTContact
    */
-  public toJSON(): unknown {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         messageClass: this.messageClass,

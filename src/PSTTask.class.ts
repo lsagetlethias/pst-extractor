@@ -5,6 +5,7 @@ import { PSTMessage } from './PSTMessage.class'
 import { PSTTableBC } from './PSTTableBC.class'
 import { PSTFile } from './PSTFile.class'
 import { RecurrencePattern } from './RecurrencePattern.class'
+import type { ToJson } from './ToJson'
 
 export class PSTTask extends PSTMessage {
   /**
@@ -281,7 +282,7 @@ export class PSTTask extends PSTMessage {
    * @returns {string}
    * @memberof PSTTask
    */
-  public toJSON(): unknown {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         messageClass: this.messageClass,

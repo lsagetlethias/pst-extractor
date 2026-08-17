@@ -2,6 +2,7 @@ import { OutlookProperties } from './OutlookProperties'
 import { PSTFile } from './PSTFile.class'
 import { PSTObject } from './PSTObject.class'
 import { PSTTableItem } from './PSTTableItem.class'
+import type { ToJson } from './ToJson'
 
 // Class containing recipient information
 export class PSTRecipient extends PSTObject {
@@ -94,7 +95,7 @@ export class PSTRecipient extends PSTObject {
    * @returns {string}
    * @memberof PSTRecipient
    */
-  public toJSON(): unknown {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         smtpAddress: this.smtpAddress,

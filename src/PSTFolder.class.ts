@@ -10,6 +10,7 @@ import { PSTTableItem } from './PSTTableItem.class'
 import type { PSTMessage } from './PSTMessage.class'
 import { PSTObject } from './PSTObject.class'
 import { PSTUtil } from './PSTUtil.class'
+import type { ToJson } from './ToJson'
 
 /**
  * Represents a folder in the PST File.  Allows you to access child folders or items.
@@ -25,7 +26,10 @@ export class PSTFolder extends PSTObject {
   private emailsTable: PSTTable7C | null = null
 
   // full contents table (every column), as opposed to emailsTable which is narrowed to 0x67f2
-  private contentsTable: PSTTable7C | null | undefined = undefined
+  private contentsTable: PSTTable7C | null = null
+
+  // null alone cannot say whether the table was tried and found missing, or not tried yet
+  private contentsTableInitialized = false
   private fallbackEmailsTable: DescriptorIndexNode[] | null = null
 
   /**
@@ -179,10 +183,10 @@ export class PSTFolder extends PSTObject {
   }
 
   private initContentsTable(): void {
-    if (this.contentsTable !== undefined) {
+    if (this.contentsTableInitialized) {
       return
     }
-    this.contentsTable = null
+    this.contentsTableInitialized = true
 
     if (this.getNodeType() == PSTUtil.NID_TYPE_SEARCH_FOLDER) {
       return
@@ -483,7 +487,7 @@ export class PSTFolder extends PSTObject {
    * @returns {string}
    * @memberof PSTFolder
    */
-  public toJSON(): unknown {
+  public toJSON(): ToJson<this> {
     const clone = Object.assign(
       {
         subFolderCount: this.subFolderCount,

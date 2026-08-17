@@ -1,5 +1,6 @@
 import Long from 'long'
 import { NodeInfo } from './NodeInfo.class'
+import type { ToJson } from './ToJson'
 
 export class ColumnDescriptor {
   private _ibData: number
@@ -50,7 +51,7 @@ export class ColumnDescriptor {
    * @returns {string}
    * @memberof ColumnDescriptor
    */
-  public toJSON(): unknown {
+  public toJSON(): ToJson<this> {
     return this
   }
 }

@@ -8,6 +8,7 @@ import { PSTNodeInputStream } from './PSTNodeInputStream.class'
 import { PSTTable } from './PSTTable.class'
 import { PSTTableItem } from './PSTTableItem.class'
 import { ColumnDescriptor } from './ColumnDescriptor.class'
+import type { ToJson } from './ToJson'
 
 export class PSTTable7C extends PSTTable {
   private items: Map<number, PSTTableItem>[] = []
@@ -370,7 +371,7 @@ export class PSTTable7C extends PSTTable {
    * @returns {string}
    * @memberof PSTTable7C
    */
-  public toJSON(): unknown {
+  public toJSON(): ToJson<this> {
     return this
   }
 }

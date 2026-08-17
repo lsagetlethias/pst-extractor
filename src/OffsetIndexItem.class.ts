@@ -1,6 +1,7 @@
 import Long from 'long'
 import { PSTFile } from './PSTFile.class'
 import { PSTUtil } from './PSTUtil.class'
+import type { ToJson } from './ToJson'
 
 export class OffsetIndexItem {
   private _indexIdentifier: Long
@@ -53,7 +54,7 @@ export class OffsetIndexItem {
    * @returns {string}
    * @memberof OffsetIndexItem
    */
-  public toJSON(): unknown {
+  public toJSON(): ToJson<this> {
     return this
   }
 }

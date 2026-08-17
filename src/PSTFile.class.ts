@@ -11,6 +11,7 @@ import { PSTTableItem } from './PSTTableItem.class'
 import { PSTUtil } from './PSTUtil.class'
 import { NodeMap } from './NodeMap.class'
 import { isPSTByteSource, PSTByteSource } from './PSTByteSource'
+import type { ToJson } from './ToJson'
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const uuidparse = require('uuid-parse')
 
@@ -167,7 +168,7 @@ export class PSTFile {
   public close() {
     if (this.byteSource) {
       this.byteSource.close?.()
-    } else if (this.pstFD > 0) {
+    } else if (this.pstFD !== -1) {
       fs.closeSync(this.pstFD)
     }
   }
@@ -1002,7 +1003,7 @@ export class PSTFile {
     if (this.byteSource) {
       // read through the positional source
       return this.byteSource.read(buffer, length, position)
-    } else if (this.pstFD > 0) {
+    } else if (this.pstFD !== -1) {
       // read from file system
       return fs.readSync(this.pstFD, buffer, 0, length, position)
     } else {
@@ -1026,7 +1027,7 @@ export class PSTFile {
    * @returns {string}
    * @memberof PSTFile
    */
-  public toJSON(): unknown {
+  public toJSON(): ToJson<this> {
     return this
   }
 }

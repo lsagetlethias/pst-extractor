@@ -11,15 +11,9 @@ export class NodeMap {
   private idToStringName: Map<number, string> = new Map()
 
   /**
-   * Set a node into the map.
-   * @param {*} key
-   * @param {number} propId
-   * @param {number} [idx]
-   * @memberof NodeMap
-   */
-  /**
    * Drop every entry. The map is shared by every PSTFile instance, so it has to be wiped between
    * two files or the second one inherits the first one's property ids.
+   * @memberof NodeMap
    */
   public clear(): void {
     this.nameToId.clear()
@@ -27,6 +21,13 @@ export class NodeMap {
     this.idToStringName.clear()
   }
 
+  /**
+   * Set a node into the map.
+   * @param {*} key
+   * @param {number} propId
+   * @param {number} [idx]
+   * @memberof NodeMap
+   */
   public setId(key: unknown, propId: number, idx?: number): void {
     if (typeof key === 'number' && idx !== undefined) {
       const lkey = this.transformKey(key, idx)

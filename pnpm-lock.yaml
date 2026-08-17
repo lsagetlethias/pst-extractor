@@ -14,9 +14,6 @@ importers:
       long:
         specifier: ^5.3.2
         version: 5.3.2
-      pako:
-        specifier: ^3.0.1
-        version: 3.0.1
       uuid-parse:
         specifier: ^1.1.0
         version: 1.1.0
@@ -39,9 +36,6 @@ importers:
       '@types/node':
         specifier: ^22.19.3
         version: 22.19.3
-      '@types/pako':
-        specifier: ^3.0.0
-        version: 3.0.0
       '@typescript-eslint/eslint-plugin':
         specifier: ^8.52.0
         version: 8.52.0(@typescript-eslint/parser@8.52.0(eslint@9.39.2)(typescript@5.9.3))(eslint@9.39.2)(typescript@5.9.3)
@@ -84,6 +78,9 @@ importers:
       npm-run-all:
         specifier: ^4.1.5
         version: 4.1.5
+      pako:
+        specifier: ^3.0.1
+        version: 3.0.1
       prettier:
         specifier: ^3.7.4
         version: 3.7.4
@@ -960,10 +957,6 @@ packages:
 
   '@types/node@22.19.3':
     resolution: {integrity: sha512-1N9SBnWYOJTrNZCdh/yJE+t910Y128BoyY+zBLWhL3r0TYzlTmFdXrPwHL9DyFZmlEXNQQolTZh3KHV31QDhyA==}
-
-  '@types/pako@3.0.0':
-    resolution: {integrity: sha512-MtIzg1Ul1GxhHZLq6oSKvWQENKqmfK1fdaW+SDcPJe7+YcJVo6AbmkW0BvGFH6+559+hEuCwdXZZe8F85lBPkA==}
-    deprecated: This is a stub types definition. pako provides its own type definitions, so you do not need this installed.
 
   '@types/stack-utils@2.0.3':
     resolution: {integrity: sha512-9aEbYZ3TbYMznPdcdr3SmIrLXwC/AKZXQeCf9Pgao5CKb8CyHuEX5jzWPTkvregvhRJHcpRO6BFoGW9ycaOkYw==}
@@ -4093,10 +4086,6 @@ snapshots:
   '@types/node@22.19.3':
     dependencies:
       undici-types: 6.21.0
-
-  '@types/pako@3.0.0':
-    dependencies:
-      pako: 3.0.1
 
   '@types/stack-utils@2.0.3': {}
 
