@@ -123,7 +123,6 @@ export class PSTTable7C extends PSTTable {
     const numberOfRowsPerBlock: number = Math.trunc(
       this.BLOCK_SIZE / this.TCI_bm
     )
-    const blockPadding = this.BLOCK_SIZE - numberOfRowsPerBlock * this.TCI_bm
     this.numberOfDataSets = Math.trunc(
       numberOfBlocks * numberOfRowsPerBlock +
         (this.rowNodeInfo.length() % this.BLOCK_SIZE) / this.TCI_bm
@@ -149,7 +148,6 @@ export class PSTTable7C extends PSTTable {
       this.rowNodeInfo.length() / this.BLOCK_SIZE
     )
     const numberOfRowsPerBlock = Math.trunc(this.BLOCK_SIZE / this.TCI_bm)
-    const blockPadding = this.BLOCK_SIZE - numberOfRowsPerBlock * this.TCI_bm
     this.numberOfDataSets = Math.trunc(
       numberOfBlocks * numberOfRowsPerBlock +
         (this.rowNodeInfo.length() % this.BLOCK_SIZE) / this.TCI_bm
@@ -197,18 +195,14 @@ export class PSTTable7C extends PSTTable {
           continue
         }
       } else {
-        if (
-          currentValueArrayStart % this.BLOCK_SIZE >
-          this.BLOCK_SIZE - this.TCI_bm
-        ) {
-          // adjust!
-          currentValueArrayStart += blockPadding
-          if (
-            currentValueArrayStart + this.TCI_bm >
-            this.rowNodeInfo.length()
-          ) {
-            continue
-          }
+        // Rows are contiguous: PSTNodeInputStream already stitches the 8176 byte blocks together,
+        // so realigning on block boundaries here counted the padding twice and every row past the
+        // first boundary was read from the wrong offset. That is invisible when only column
+        // 0x67f2 is read (a bogus row id just ends the cursor early) but silently dropped most of
+        // a multi-block folder: 24 rows out of 159 on a real 160 item calendar.
+        currentValueArrayStart = (startAtRecord + rowCounter) * this.TCI_bm
+        if (currentValueArrayStart + this.TCI_bm > this.rowNodeInfo.length()) {
+          continue
         }
       }
       const bitmap = Buffer.alloc((this.numColumns + 7) / 8)
@@ -256,86 +250,97 @@ export class PSTTable7C extends PSTTable {
         item.entryType = Long.fromNumber(this.columnDescriptors[col].id)
         item.entryValueReference = 0
 
-        switch (this.columnDescriptors[col].cbData) {
-          case 1: // Single byte data
-            item.entryValueReference =
-              this.rowNodeInfo
-                .seekAndReadLong(
-                  Long.fromNumber(
-                    currentValueArrayStart + this.columnDescriptors[col].ibData
-                  ),
-                  1
-                )
-                .toNumber() & 0xff
-            item.isExternalValueReference = true
-            break
+        // A variable length column can point at a block that isn't there. Reading every column
+        // (which any consumer wanting the subject or the delivery time does, unlike the narrowed
+        // 0x67f2 path) then made the whole table unreadable; a partial row is worth more than no
+        // rows at all.
+        try {
+          switch (this.columnDescriptors[col].cbData) {
+            case 1: // Single byte data
+              item.entryValueReference =
+                this.rowNodeInfo
+                  .seekAndReadLong(
+                    Long.fromNumber(
+                      currentValueArrayStart +
+                        this.columnDescriptors[col].ibData
+                    ),
+                    1
+                  )
+                  .toNumber() & 0xff
+              item.isExternalValueReference = true
+              break
 
-          case 2: // Two byte data
-            item.entryValueReference =
-              this.rowNodeInfo
-                .seekAndReadLong(
-                  Long.fromNumber(
-                    currentValueArrayStart + this.columnDescriptors[col].ibData
-                  ),
-                  2
-                )
-                .toNumber() & 0xffff
-            item.isExternalValueReference = true
-            break
+            case 2: // Two byte data
+              item.entryValueReference =
+                this.rowNodeInfo
+                  .seekAndReadLong(
+                    Long.fromNumber(
+                      currentValueArrayStart +
+                        this.columnDescriptors[col].ibData
+                    ),
+                    2
+                  )
+                  .toNumber() & 0xffff
+              item.isExternalValueReference = true
+              break
 
-          case 8: // 8 byte data
-            item.data = Buffer.alloc(8)
-            this.rowNodeInfo.pstNodeInputStream.seek(
-              Long.fromNumber(
-                this.rowNodeInfo.startOffset +
-                  currentValueArrayStart +
-                  this.columnDescriptors[col].ibData
-              )
-            )
-            this.rowNodeInfo.pstNodeInputStream.readCompletely(item.data)
-            break
-
-          default:
-            // Four byte data
-            item.entryValueReference = this.rowNodeInfo
-              .seekAndReadLong(
+            case 8: // 8 byte data
+              item.data = Buffer.alloc(8)
+              this.rowNodeInfo.pstNodeInputStream.seek(
                 Long.fromNumber(
-                  currentValueArrayStart + this.columnDescriptors[col].ibData
-                ),
-                4
-              )
-              .toNumber()
-            if (
-              this.columnDescriptors[col].type == 0x0003 ||
-              this.columnDescriptors[col].type == 0x0004 ||
-              this.columnDescriptors[col].type == 0x000a
-            ) {
-              // True 32bit data
-              item.isExternalValueReference = true
-              break
-            }
-
-            // Variable length data so it's an hnid
-            if ((item.entryValueReference & 0x1f) != 0) {
-              // Some kind of external reference...
-              item.isExternalValueReference = true
-              break
-            }
-
-            if (item.entryValueReference == 0) {
-              item.data = Buffer.alloc(0)
-              break
-            } else {
-              const entryInfo = this.getNodeInfo(item.entryValueReference)
-              if (entryInfo) {
-                item.data = Buffer.alloc(entryInfo.length())
-                entryInfo.pstNodeInputStream.seek(
-                  Long.fromNumber(entryInfo.startOffset)
+                  this.rowNodeInfo.startOffset +
+                    currentValueArrayStart +
+                    this.columnDescriptors[col].ibData
                 )
-                entryInfo.pstNodeInputStream.readCompletely(item.data)
+              )
+              this.rowNodeInfo.pstNodeInputStream.readCompletely(item.data)
+              break
+
+            default:
+              // Four byte data
+              item.entryValueReference = this.rowNodeInfo
+                .seekAndReadLong(
+                  Long.fromNumber(
+                    currentValueArrayStart + this.columnDescriptors[col].ibData
+                  ),
+                  4
+                )
+                .toNumber()
+              if (
+                this.columnDescriptors[col].type == 0x0003 ||
+                this.columnDescriptors[col].type == 0x0004 ||
+                this.columnDescriptors[col].type == 0x000a
+              ) {
+                // True 32bit data
+                item.isExternalValueReference = true
+                break
               }
-            }
-            break
+
+              // Variable length data so it's an hnid
+              if ((item.entryValueReference & 0x1f) != 0) {
+                // Some kind of external reference...
+                item.isExternalValueReference = true
+                break
+              }
+
+              if (item.entryValueReference == 0) {
+                item.data = Buffer.alloc(0)
+                break
+              } else {
+                const entryInfo = this.getNodeInfo(item.entryValueReference)
+                if (entryInfo) {
+                  item.data = Buffer.alloc(entryInfo.length())
+                  entryInfo.pstNodeInputStream.seek(
+                    Long.fromNumber(entryInfo.startOffset)
+                  )
+                  entryInfo.pstNodeInputStream.readCompletely(item.data)
+                }
+              }
+              break
+          }
+        } catch {
+          col++
+          continue
         }
         col++
         currentItem.set(item.entryType.toNumber(), item)
