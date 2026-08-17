@@ -63,12 +63,19 @@ export class PSTFolder extends PSTObject {
         for (const itemMap of itemMapSet) {
           const item = itemMap.get(26610)
           if (item) {
-            output.push(
-              PSTUtil.detectAndLoadPSTObject(
-                this.pstFile,
-                Long.fromNumber(item.entryValueReference)
+            try {
+              output.push(
+                PSTUtil.detectAndLoadPSTObject(
+                  this.pstFile,
+                  Long.fromNumber(item.entryValueReference)
+                )
               )
-            )
+            } catch (err) {
+              // one broken child (search folders often are) must not cost us its siblings
+              console.error(
+                `PSTFolder::getSubFolders skipping unreadable child of ${this.displayName}\n${err}`
+              )
+            }
           }
         }
       }
@@ -213,6 +220,11 @@ export class PSTFolder extends PSTObject {
         this.currentEmailIndex,
         1
       )
+      if (rows.length === 0) {
+        // the contents table ran out before contentCount did, which happens when a folder
+        // announces more items than its table actually holds
+        return null
+      }
       const emailRow = rows[0].get(0x67f2)
       if ((emailRow && emailRow.itemIndex == -1) || !emailRow) {
         // no more!
@@ -385,7 +397,7 @@ export class PSTFolder extends PSTObject {
         unreadCount: this.unreadCount,
         hasSubfolders: this.hasSubfolders,
         containerClass: this.containerClass,
-        containerFlags: this.containerFlags,
+        containerFlags: this.containerFlags
       },
       this
     )
