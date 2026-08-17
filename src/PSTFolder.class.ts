@@ -23,6 +23,9 @@ export class PSTFolder extends PSTObject {
   private currentEmailIndex = 0
   private subfoldersTable: PSTTable7C | null = null
   private emailsTable: PSTTable7C | null = null
+
+  // full contents table (every column), as opposed to emailsTable which is narrowed to 0x67f2
+  private contentsTable: PSTTable7C | null | undefined = undefined
   private fallbackEmailsTable: DescriptorIndexNode[] | null = null
 
   /**
@@ -141,6 +144,78 @@ export class PSTFolder extends PSTObject {
   }
 
   // get all of the children
+  /**
+   * Read raw rows of the contents table, every column included.
+   *
+   * Unlike getNextChild() this never opens a message: the contents table already carries the
+   * subject, the delivery time and the size per row, which is what makes bulk indexing cheap.
+   * Returns an empty array when the folder has no usable contents table.
+   */
+  public getContentsRows(
+    startAtRecord: number,
+    numberOfRecordsToReturn: number
+  ): Map<number, PSTTableItem>[] {
+    this.initContentsTable()
+    if (!this.contentsTable) {
+      return []
+    }
+    return this.contentsTable.getItems(startAtRecord, numberOfRecordsToReturn)
+  }
+
+  /**
+   * Number of rows in the contents table, 0 when there is none.
+   */
+  public get contentsRowCount(): number {
+    this.initContentsTable()
+    return this.contentsTable ? this.contentsTable.rowCount : 0
+  }
+
+  /**
+   * Whether the cheap indexing path is available for this folder.
+   */
+  public get hasContentsTable(): boolean {
+    this.initContentsTable()
+    return this.contentsTable !== null
+  }
+
+  private initContentsTable(): void {
+    if (this.contentsTable !== undefined) {
+      return
+    }
+    this.contentsTable = null
+
+    if (this.getNodeType() == PSTUtil.NID_TYPE_SEARCH_FOLDER) {
+      return
+    }
+    if (!this.descriptorIndexNode) {
+      return
+    }
+
+    try {
+      const folderDescriptor = this.pstFile.getDescriptorIndexNode(
+        Long.fromNumber(this.descriptorIndexNode.descriptorIdentifier + 12)
+      )
+      let tmp = undefined
+      if (
+        folderDescriptor.localDescriptorsOffsetIndexIdentifier.greaterThan(0)
+      ) {
+        tmp = this.pstFile.getPSTDescriptorItems(
+          folderDescriptor.localDescriptorsOffsetIndexIdentifier
+        )
+      }
+      const offsetIndexItem = this.pstFile.getOffsetIndexNode(
+        folderDescriptor.dataOffsetIndexIdentifier
+      )
+      this.contentsTable = new PSTTable7C(
+        new PSTNodeInputStream(this.pstFile, offsetIndexItem),
+        tmp
+      )
+    } catch {
+      // no contents table: the caller falls back to opening messages one by one
+      this.contentsTable = null
+    }
+  }
+
   private initEmailsTable(): void {
     if (this.emailsTable || this.fallbackEmailsTable) {
       return
