@@ -345,6 +345,24 @@ export class PSTFolder extends PSTObject {
   }
 
   /**
+   * Iterate over the children of this folder.
+   *
+   * Sugar over the getNextChild cursor, so that callers stop rewriting the same while loop. Note
+   * that it shares that cursor rather than owning one: it resumes wherever the folder currently
+   * stands and leaves it exhausted, so iterating twice in a row yields nothing the second time
+   * unless moveChildCursorTo(0) is called in between.
+   * @returns {Generator<PSTMessage, void>}
+   * @memberof PSTFolder
+   */
+  public *childrenIterator(): Generator<PSTMessage, void> {
+    let child = this.getNextChild()
+    while (child) {
+      yield child
+      child = this.getNextChild()
+    }
+  }
+
+  /**
    *  Move the internal folder cursor to the desired position position 0 is before the first record.
    * @param {number} newIndex
    * @returns
