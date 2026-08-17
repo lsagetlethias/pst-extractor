@@ -10,6 +10,7 @@ import { PSTTableBC } from './PSTTableBC.class'
 import { PSTTableItem } from './PSTTableItem.class'
 import { PSTUtil } from './PSTUtil.class'
 import { NodeMap } from './NodeMap.class'
+import { isPSTByteSource, PSTByteSource } from './PSTByteSource'
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const uuidparse = require('uuid-parse')
 
@@ -85,6 +86,9 @@ export class PSTFile {
   // in-memory file buffer (instead of filesystem)
   private pstBuffer: Buffer = Buffer.alloc(0)
 
+  // positional byte source, when the caller supplies one instead of a path or a buffer
+  private byteSource: PSTByteSource | null = null
+
   // position in file
   private position = 0
 
@@ -95,10 +99,16 @@ export class PSTFile {
    */
   public constructor(pstBuffer: Buffer)
   public constructor(fileName: string)
+  public constructor(source: PSTByteSource)
   public constructor(arg: any) {
     if (arg instanceof Buffer) {
       // use an in-memory buffer of PST
       this.pstBuffer = arg
+      this.pstFD = -1
+    } else if (isPSTByteSource(arg)) {
+      // read through a caller supplied positional source, nothing is materialized up front
+      this.byteSource = arg
+      this._pstFilename = arg.name ?? ''
       this.pstFD = -1
     } else {
       // use PST in filesystem
@@ -155,9 +165,19 @@ export class PSTFile {
    * @memberof PSTFile
    */
   public close() {
-    if (this.pstFD > 0) {
+    if (this.byteSource) {
+      this.byteSource.close?.()
+    } else if (this.pstFD > 0) {
       fs.closeSync(this.pstFD)
     }
+  }
+
+  /**
+   * The name to id map is static and shared by every instance, so it has to be wiped before
+   * opening a second file in the same process.
+   */
+  public static resetNodeMap(): void {
+    PSTFile.nodeMap.clear()
   }
 
   /**
@@ -979,7 +999,10 @@ export class PSTFile {
    * @memberof PSTFile
    */
   private readSync(buffer: Buffer, length: number, position: number): number {
-    if (this.pstFD > 0) {
+    if (this.byteSource) {
+      // read through the positional source
+      return this.byteSource.read(buffer, length, position)
+    } else if (this.pstFD > 0) {
       // read from file system
       return fs.readSync(this.pstFD, buffer, 0, length, position)
     } else {
